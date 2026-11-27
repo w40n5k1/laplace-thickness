@@ -12,4 +12,9 @@
 | `weirdWM2.csv`, `weirdGM2.csv` | 1100 × 1100 |
 
 Most of the masks were drawn by Bruno Mota. The cerebellum pair (`CB_wm`,
-`CB_pial`) was generated from an image published by the metaBIO group.
+`CB_pial`) was generated from an image published in:
+
+York AR, Sherwood CC, Manger PR, Kaas JH, Mota B, Herculano-Houzel S (2024).
+Folding of the cerebellar cortex is clade-specific in form but universal in
+degree. *Journal of Comparative Neurology* 532(4): e25616.
+https://doi.org/10.1002/cne.25616

@@ -3,8 +3,9 @@
 Voxel-based cortical thickness by the Laplace / transport method, in 2D and 3D.
 
 Bruno Mota, metaBIO lab, Instituto de Física, UFRJ.
-Lineage: the original Laplacian solver is by Victor Braga; the gradient
-integration code is originally by Vaishaale Karthick (SGBC-IITM).
+Credits: the original Laplacian solver is by Victor Braga; the gradient
+integration code is originally by Vaishaale Karthick (SGBC-IITM); Karoline
+Leiberg.
 
 ## What it does
 

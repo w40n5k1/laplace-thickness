@@ -1024,8 +1024,8 @@ def create_avthickness_bar(ax, stats, shape, distribution_label="Thickness Distr
     H, W = shape
     y0, x_start = 0.03 * H, 0.65 * W
     ax.plot([x_start, x_start + mean_t], [y0, y0], color="red", linewidth=3.0)
-    ax.text(x_start, y0 - 0.005 * H, f"average thickness ± SD = {mean_t:.3f} ± {std_t:.3f}",
-            color="red", fontsize=8, va="top", ha="left")
+    ax.text(0.99 * W, y0 - 0.005 * H, f"average thickness ± SD = {mean_t:.3f} ± {std_t:.3f}",
+            color="red", fontsize=8, va="top", ha="right")   # right-anchored: stays inside the axes
     inset = ax.inset_axes([0.79, 0.06, 0.20, 0.20])
     data  = vals.cpu().numpy()
     inset.set_facecolor((0, 0, 0, 0.30))
