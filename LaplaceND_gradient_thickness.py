@@ -4,7 +4,8 @@ LaplaceND_gradient_thickness.py v. 1.2
 by Bruno Mota
 metaBIO lab
 Lineage: Laplace2D_gradient_thickness v3.8 (original Laplacian solver by Victor
-Braga; gradient integration code originally by Vaishaale Karthick - SGBC-IITM)
+Braga; gradient integration code originally by Vaishaale Karthick - SGBC-IITM;
+inspired by code by Karoline Leiberg)
 
 Voxel-based cortical thickness by the Laplace / transport method, in any number
 of dimensions.  (Renamed from Laplace3D v1.0/1.1, which this supersedes.)  The code is written for an N-dimensional grid and reads ndim
@@ -69,6 +70,13 @@ What changed from 2D v3.8, and why
     O(N·ndim) instead of O(N·levels); identical depths, and the function
     verifies acyclicity and strict causality on every forward edge before
     returning.  Thickness fields are bit-identical to v1.1.
+  - After v1.2 (plots only, no numerical change): the colour scale of the
+    thickness map is capped at a percentile of T over the region
+    (--tmax_percentile, default 99.5; 100 restores the full range), so a few
+    stalled voxels with very large T no longer set the scale; the colorbar is
+    drawn with an arrow when values lie above the cap.  In 3D the three
+    thickness slices now share one colour scale, the one the colorbar shows.
+    The average-thickness label is right-anchored inside the axes.
 
 Usage
   python LaplaceND_gradient_thickness.py WM.npy PIAL.npy [--spacing 1 1 1]
@@ -1043,7 +1051,22 @@ def create_avthickness_bar(ax, stats, shape, distribution_label="Thickness Distr
         spine.set_linewidth(0.5); spine.set_edgecolor("white")
 
 
-def plot_2d(potential, T_w2p, masks, lines, spacing, stats, distribution_label):
+def thickness_colour_limits(T_np, reg, percentile: float = 99.5):
+    """
+    Colour limits for a thickness map: (vmin, vmax, clipped).
+    vmin is the minimum of T over the region; vmax is the given percentile of T
+    over the region (the maximum if percentile is 100).  clipped says whether
+    any region value lies above vmax.  Display only: the field is not altered.
+    """
+    vals = T_np[reg]
+    vals = vals[np.isfinite(vals)]
+    if vals.size == 0:
+        return None, None, False
+    vmax = float(vals.max()) if percentile >= 100 else float(np.percentile(vals, percentile))
+    return float(vals.min()), vmax, bool(vals.max() > vmax)
+
+
+def plot_2d(potential, T_w2p, masks, lines, spacing, stats, distribution_label, tmax_percentile: float = 99.5):
     """Potential and thickness maps with streamlines (streamlines coloured by arc length on the T map)."""
     reg = masks.region.cpu().numpy()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 6))
@@ -1051,12 +1074,16 @@ def plot_2d(potential, T_w2p, masks, lines, spacing, stats, distribution_label):
     for p in lines:
         ax1.plot(p[:, 1], p[:, 0], color='black', linewidth=1.0)
     fig.colorbar(im1, ax=ax1, label='Potential', fraction=0.046, pad=0.04)
-    im2 = ax2.imshow(_masked(T_w2p.cpu().numpy(), reg), cmap='viridis', origin='lower', interpolation='nearest')
+    T_np = T_w2p.cpu().numpy()
+    t_min, t_max, clipped = thickness_colour_limits(T_np, reg, tmax_percentile)
+    im2 = ax2.imshow(_masked(T_np, reg), cmap='viridis', origin='lower', interpolation='nearest',
+                     vmin=t_min, vmax=t_max)
     if lines:
         cmap = plt.get_cmap('viridis')
         for p, L in zip(lines, streamline_lengths(lines, spacing)):
             ax2.plot(p[:, 1], p[:, 0], color=cmap(im2.norm(L)), linewidth=1.0)
-    fig.colorbar(im2, ax=ax2, label='Thickness', fraction=0.046, pad=0.04)
+    fig.colorbar(im2, ax=ax2, label='Thickness', fraction=0.046, pad=0.04,
+                 extend='max' if clipped else 'neither')
     create_avthickness_bar(ax2, stats, T_w2p.shape, distribution_label)
     for ax, title in ((ax1, 'Potential field'), (ax2, 'Thickness field')):
         ax.set_aspect('equal'); ax.axis('off'); ax.set_title(title)
@@ -1064,12 +1091,13 @@ def plot_2d(potential, T_w2p, masks, lines, spacing, stats, distribution_label):
     return fig
 
 
-def plot_3d(potential, T_w2p, masks, spacing, stats, distribution_label):
+def plot_3d(potential, T_w2p, masks, spacing, stats, distribution_label, tmax_percentile: float = 99.5):
     """Three orthogonal slices through the region centroid: φ (top row) and T_w2p (bottom row)."""
     reg = masks.region.cpu().numpy()
     centre = np.round(np.argwhere(reg).mean(axis=0)).astype(int)
     phi_np, T_np = potential.cpu().numpy(), T_w2p.cpu().numpy()
     names = ("z", "y", "x")
+    t_min, t_max, clipped = thickness_colour_limits(T_np, reg, tmax_percentile)
     fig = plt.figure(figsize=(14, 9))
     gs  = gridspec.GridSpec(2, 3, figure=fig)
     for row, (vol, cmap, label) in enumerate(((phi_np, 'coolwarm', 'Potential'), (T_np, 'viridis', 'Thickness'))):
@@ -1079,12 +1107,14 @@ def plot_3d(potential, T_w2p, masks, spacing, stats, distribution_label):
             sl[col] = centre[col]
             img = _masked(vol[tuple(sl)], reg[tuple(sl)])
             keep = [a for a in range(3) if a != col]              # remaining axes (row, col) of the image
+            lims = dict(vmin=t_min, vmax=t_max) if row == 1 else {}   # one scale for the three T slices
             im = ax.imshow(img, cmap=cmap, origin='lower', interpolation='nearest',
-                           aspect=float(spacing[keep[0]]) / float(spacing[keep[1]]))
+                           aspect=float(spacing[keep[0]]) / float(spacing[keep[1]]), **lims)
             ax.set_title(f"{label}, {names[col]} = {centre[col]}", fontsize=10)
             ax.axis('off')
             if col == 2:
-                fig.colorbar(im, ax=ax, label=label, fraction=0.046, pad=0.04)
+                fig.colorbar(im, ax=ax, label=label, fraction=0.046, pad=0.04,
+                             extend='max' if (row == 1 and clipped) else 'neither')
             if row == 1 and col == 0:
                 create_avthickness_bar(ax, stats, img.shape, distribution_label)
     plt.tight_layout()
@@ -1171,10 +1201,15 @@ def main():
     parser.add_argument('--omega', type=float, default=1.0)
     parser.add_argument('--device', default='cpu', choices=['cpu', 'cuda', 'mps'])
     parser.add_argument('--no_plot', action='store_true', help="skip the matplotlib figure")
+    parser.add_argument('--tmax_percentile', type=float, default=99.5,
+                        help="cap the thickness colour scale at this percentile of T over the region "
+                             "(display only; 100 = full range)")
     parser.add_argument('--export', default=None, metavar='PREFIX',
                         help="write PREFIX_fields.npz, PREFIX.png and (3D) PREFIX_medial.ply")
     args = parser.parse_args()
     device = torch.device(args.device)
+    if not 0.0 < args.tmax_percentile <= 100.0:
+        parser.error("--tmax_percentile must be in (0, 100]")
 
     M1, sp1 = load_mask(args.mask1, device)
     M2, sp2 = load_mask(args.mask2, device)
@@ -1219,9 +1254,9 @@ def main():
 
     if not args.no_plot or args.export:
         if ndim == 2:
-            fig = plot_2d(potential, T_w2p, masks, out['lines'], spacing, stats, dist_label)
+            fig = plot_2d(potential, T_w2p, masks, out['lines'], spacing, stats, dist_label, args.tmax_percentile)
         else:
-            fig = plot_3d(potential, T_w2p, masks, spacing, stats, dist_label)
+            fig = plot_3d(potential, T_w2p, masks, spacing, stats, dist_label, args.tmax_percentile)
         if args.export:
             fig.savefig(f"{args.export}.png", dpi=150)
         if not args.no_plot:

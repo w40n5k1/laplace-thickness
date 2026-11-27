@@ -4,8 +4,8 @@ Voxel-based cortical thickness by the Laplace / transport method, in 2D and 3D.
 
 Bruno Mota, metaBIO lab, Instituto de Física, UFRJ.
 Credits: the original Laplacian solver is by Victor Braga; the gradient
-integration code is originally by Vaishaale Karthick (SGBC-IITM); Karoline
-Leiberg.
+integration code is originally by Vaishaale Karthick (SGBC-IITM); the code
+was inspired by code by Karoline Leiberg.
 
 ## What it does
 
@@ -42,6 +42,9 @@ the header). The order of the two masks does not matter; inner and outer are
 determined by containment. `--help` lists the options. `--export PREFIX` writes
 `PREFIX_fields.npz`, `PREFIX.png` and, in 3D, `PREFIX_medial.ply`.
 `--datum voxel` reproduces the boundary datum of 2D v3.8.
+`--tmax_percentile P` caps the colour scale of the thickness map at the P-th
+percentile of T over the region (default 99.5; 100 gives the full range). It
+affects the figure only.
 
 ## Requirements
 
