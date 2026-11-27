@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-LaplaceND_gradient_thickness.py v. 1.2
+LaplaceND_gradient_thickness.py v. 1.2.1
 by Bruno Mota
 metaBIO lab
 Lineage: Laplace2D_gradient_thickness v3.8 (original Laplacian solver by Victor
@@ -70,7 +70,7 @@ What changed from 2D v3.8, and why
     O(N·ndim) instead of O(N·levels); identical depths, and the function
     verifies acyclicity and strict causality on every forward edge before
     returning.  Thickness fields are bit-identical to v1.1.
-  - After v1.2 (plots only, no numerical change): the colour scale of the
+  - v1.2.1 (ND; plots only, no numerical change): the colour scale of the
     thickness map is capped at a percentile of T over the region
     (--tmax_percentile, default 99.5; 100 restores the full range), so a few
     stalled voxels with very large T no longer set the scale; the colorbar is

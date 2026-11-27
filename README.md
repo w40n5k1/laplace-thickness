@@ -24,7 +24,7 @@ That docstring is the reference; this file does not repeat it.
 
 | Path | Content |
 | --- | --- |
-| `LaplaceND_gradient_thickness.py` | Current code, v1.2. Dimension-agnostic: 2D CSV masks and 3D volumes go through the same functions. |
+| `LaplaceND_gradient_thickness.py` | Current code, v1.2.1. Dimension-agnostic: 2D CSV masks and 3D volumes go through the same functions. |
 | `legacy/Laplace2D_gradient_thickness_v3_8.py` | Last 2D-only version, kept as the reference the ND code was validated against. |
 | `tools/mask_maker.py` | Interactive mask editor (v4.2a). |
 | `tools/PNG2binary_mask.py` | Splits a PNG into one CSV mask per colour cluster. |
